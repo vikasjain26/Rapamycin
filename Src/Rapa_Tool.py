@@ -22,12 +22,13 @@ import matplotlib.gridspec as gridspec
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.feature_selection import SelectFromModel
-ROOT = r"D:\PhD-Tomer"
-LIB_PATH = "Tools_and_Libraries"
-PROJECT_PATH = "Projects"
+
+ROOT = r"/Users/vikasjain/Workspace/Python/PhD"
+LIB_PATH = "Libraries_and_Tools"
+#PROJECT_PATH = "Projects"
 project_name = "Rapamycin"
 DATA_SOURCE_FOLDER = "input"
-OUTPUT_PARENT_FOLDER = "output"
+OUTPUT_PARENT_FOLDER = "output_2026"
 runId = "Exp_1"
 
 UNIVARIATE = True
@@ -50,15 +51,15 @@ from LielTools import GLM_functions as glm
 from SigniCorr import signi_corr
 from LielTools import PlotTools as pT
 #from LielTools import PlotTools
-DEBUG = False
+DEBUG = True
 if DEBUG:
     #alpha_range = [4,5, 10, 20,30,50]
     #l1_range =    [0.1,0.2, 0.4, 0.7, 0.99]
-    alpha_range = [0.01, 0.05, 0.1, 0.2, 0.4]
-    l1_range =    [0.1,0.2, 0.4, 0.7, 0.99]
+    alpha_range = [0.01]
+    l1_range = [0.01,0.03,0.05]
 else:
-    alpha_range = [0.01, 0.05, 0.1, 0.2, 0.4, 0.7, 1, 2, 5,10]
-    l1_range = [0.01, 0.05, 0.1, 0.2, 0.4, 0.7, 0.99]
+    alpha_range = [0.03,0.01, 0.05, 0.1, 0.2, 0.4, 0.7, 1, 2, 5,10]
+    l1_range = [0.03,0.01, 0.05, 0.1, 0.2, 0.4, 0.7, 0.99]
 
 
 #keys for the dictionary of types of experiment to run
@@ -91,7 +92,7 @@ expDict = {NCO:"exp_NoCovariate",NCO_FD:"exp_NoCovariate_FDR",NCO_FW:"exp_NoCova
 expDict = {NCO:"exp_NoCovariate"}
 
 
-standardizemethod = ["ShaprioTest"]
+standardizemethod = ["ShaprioTest","TransformAll"]
 
 GLM_res_dict={}
 #standardizemethod = ["No_logTranform"]
@@ -185,7 +186,7 @@ def startuniAnalysis(protien_isotype,inputFilePath,experimentPath,exptype,groupT
     """
     """
     #p = experimentPath[:experimentPath.find(expDict[exptype])]
-    path = os.path.join(ROOT,PROJECT_PATH,project_name,OUTPUT_PARENT_FOLDER)
+    path = os.path.join(ROOT,project_name,OUTPUT_PARENT_FOLDER)
     processedFile = path+r"\{}".format(protien_isotype)
     #data = get_processed_data(protien_isotype,inputpath=inputFilePath,outputpath=p,stMethod=stdmethod,Gtype=groupType)
     data = get_processed_data(protien_isotype,inputpath=inputFilePath,stMethod=stdmethod,processedFileoutputpath = processedFile,Gtype=groupType,univariate = True)
@@ -208,6 +209,7 @@ def startuniAnalysis(protien_isotype,inputFilePath,experimentPath,exptype,groupT
     return res
 
 def get_important_feature(Xtrain,ytrain,num_features):
+    
     fs = SelectFromModel(LogisticRegression(),threshold=-np.inf,max_features=num_features)
     fs = fs.fit(Xtrain,ytrain)
     feature_idx = fs.get_support()
@@ -223,27 +225,29 @@ def multivaraite_analysis(protien_iso,outputpath,inputFilePath="",stdmethod = "A
     if standarise:
         data = get_standardised_df(data)
 
-    
     outcome = "survival_group"
     #remove the outcome column dataframe 
     x_cols_list = DataTools.list_removeItemIfExists(list(data.columns),outcome)
-    X_train, X_test, y_train, y_test = train_test_split(data[x_cols_list], data[outcome], test_size=0.30, random_state=1)
-    if "IgG_IgM" in protien_iso:
-        features_names = get_important_feature(X_train,y_train,130)
-    elif "IgG" in protien_iso:
-        features_names = get_important_feature(X_train,y_train,30)
-    else:
-        features_names = get_important_feature(X_train,y_train,80)
+    # X_train, X_test, y_train, y_test = train_test_split(data[x_cols_list], data[outcome], test_size=0.30, random_state=1)
+    
+    # if "IgG_IgM" in protien_iso:
+    #     features_names = get_important_feature(X_train,y_train,130)
+    # elif "IgG" in protien_iso:
+    #     features_names = get_important_feature(X_train,y_train,30)
+    # else:
+    #     features_names = get_important_feature(X_train,y_train,80)
 
-    x_cols_list = DataTools.list_removeItemIfExists(list(features_names),outcome)
+    # x_cols_list = DataTools.list_removeItemIfExists(list(features_names),outcome)
 
     #common_peptide_list = get_common_peptides_between_LR_EFT(processedFilepath,protien_iso,stdmethod,group_type)
     #if cross_validation is false read from the already generated l1 and l2 value list 
     if not cv:
         #l1_l2_df = readInputFiles(processedFilepath,"L1_L2_weights_{}_{}.xlsx".format(stdmethod,protien_iso),read_index=0)
-        resdict= LR.glm_nested_loo(data,outcome, x_cols_list,outputpath,protien_iso,stdmethod,alpha_range,l1_range,5,bar_figsize=(50,25),heatmap_figsize=(30,20),l1_l2weights_df=l1_l2_weight_df)
+        resdict= LR.glm_nested_loo(data,outcome, x_cols_list,outputpath,protien_iso,stdmethod,alpha_range,l1_range,5,bar_figsize=(50,25),heatmap_figsize=(30,20),
+                                   l1_l2weights_df=l1_l2_weight_df)
     else:
-        resdict= LR.glm_nested_loo(data,outcome, x_cols_list,outputpath,protien_iso,stdmethod,alpha_range,l1_range,5,bar_figsize=(50,25),heatmap_figsize=(30,20),cross_valid=True)
+        resdict= LR.glm_nested_loo(data,outcome, x_cols_list,outputpath,protien_iso,stdmethod,alpha_range,l1_range,5,bar_figsize=(50,25),heatmap_figsize=(30,20),cross_valid=True,
+                                   feat_selection=True,max_features=range(10,121,10))
 
     GLM_res_dict.update({protien_iso:resdict})
     '''
@@ -570,41 +574,41 @@ def get_df_with_filtered_peptide(protien_isotype,inputpath="",Gtype =""):
     array_data  = DataTools.get_df_with_cols(array_data,col_include)
     return array_data
 
-def get_compared_groups_on_pvalue(expPath,protien_isotype,stMethod,adjustPvalue=False):
-    col_name = ["Antigen","P-value","group_names","Adjusted_pvalue"]
+# def get_compared_groups_on_pvalue(expPath,protien_isotype,stMethod,adjustPvalue=False):
+#     col_name = ["Antigen","P-value","group_names","Adjusted_pvalue"]
     
-    data = pd.DataFrame(columns= col_name)
-    for g in compared_groups:
+#     data = pd.DataFrame(columns= col_name)
+#     for g in compared_groups:
 
-        tempdf = pd.DataFrame()
-        filename = "GLM_"+protien_isotype+"_"+stMethod+"_"+g+".xlsx"
-        df=  readInputFiles(expPath,filename,0)
-        df = df.dropna()
-        if adjustPvalue:
-            df= df[df["pvalue_FDR"]<=0.2]
-            tempdf["Adjusted_pvalue"] = df["pvalue_FDR"].to_numpy()
-        else:
-            df = df[df["pvalue"]<=0.05]
-        tempdf["Antigen"] = df.index.to_list()
-        tempdf["P-value"] = df["pvalue"].to_numpy()
-        match g:
-            case "Rapa_Live_Rapa_Dead":
-                tempdf["group_names"] = ["Rapa_Live vs. Rapa_Dead"]*df.shape[0]
-            case "PBS_Live_PBS_Dead":
-                tempdf["group_names"] = ["PBS_Live vs. PBS_Dead"]*df.shape[0]
-            case "Rapa_Dead_PBS_Dead":
-                tempdf["group_names"] = ["Rapa_Dead vs. PBS_Dead"]*df.shape[0]
-            case "Rapa_Live_PBS_Live":
-                tempdf["group_names"] = ["Rapa_Live vs. PBS_Live"]*df.shape[0]
-            case "Live_Dead":
-                tempdf["group_names"] = ["Live vs. Dead"]*df.shape[0]
-            case "PBS":
-                tempdf["group_names"] = ["PBS_Live vs. PBS_Dead"]*df.shape[0]
-            case "Rap":
-                tempdf["group_names"] = ["Rapa_Live vs. Rapa_Dead"]*df.shape[0]
+#         tempdf = pd.DataFrame()
+#         filename = "GLM_"+protien_isotype+"_"+stMethod+"_"+g+".xlsx"
+#         df=  readInputFiles(expPath,filename,0)
+#         df = df.dropna()
+#         if adjustPvalue:
+#             df= df[df["pvalue_FDR"]<=0.2]
+#             tempdf["Adjusted_pvalue"] = df["pvalue_FDR"].to_numpy()
+#         else:
+#             df = df[df["pvalue"]<=0.05]
+#         tempdf["Antigen"] = df.index.to_list()
+#         tempdf["P-value"] = df["pvalue"].to_numpy()
+#         match g:
+#             case "Rapa_Live_Rapa_Dead":
+#                 tempdf["group_names"] = ["Rapa_Live vs. Rapa_Dead"]*df.shape[0]
+#             case "PBS_Live_PBS_Dead":
+#                 tempdf["group_names"] = ["PBS_Live vs. PBS_Dead"]*df.shape[0]
+#             case "Rapa_Dead_PBS_Dead":
+#                 tempdf["group_names"] = ["Rapa_Dead vs. PBS_Dead"]*df.shape[0]
+#             case "Rapa_Live_PBS_Live":
+#                 tempdf["group_names"] = ["Rapa_Live vs. PBS_Live"]*df.shape[0]
+#             case "Live_Dead":
+#                 tempdf["group_names"] = ["Live vs. Dead"]*df.shape[0]
+#             case "PBS":
+#                 tempdf["group_names"] = ["PBS_Live vs. PBS_Dead"]*df.shape[0]
+#             case "Rap":
+#                 tempdf["group_names"] = ["Rapa_Live vs. Rapa_Dead"]*df.shape[0]
 
-        data = pd.concat([data,tempdf])
-    return data
+#         data = pd.concat([data,tempdf])
+#     return data
             
 
 
@@ -689,25 +693,25 @@ def draw_venndiagram(set_dict,label=("",""),fig_rows=4, fig_cols=5, figsize=(30,
 
 
 
-def get_comparisionname_from_group(groupname):
-    name =""
-    match groupname:
-            case "Rapa_Live_Rapa_Dead":
-                name = "Rapa_Live vs. Rapa_Dead"
-            case "PBS_Live_PBS_Dead":
-                name = "PBS_Live vs. PBS_Dead"
-            case "Rapa_Dead_PBS_Dead":
-                name = "Rapa_Dead vs. PBS_Dead"
-            case "Rapa_Live_PBS_Live":
-                name = "Rapa_Live vs. PBS_Live"
-            case "Live_Dead":
-                name = "Live vs. Dead"
-            case "PBS":
-                name = "PBS_Live vs. PBS_Dead"
-            case "Rap":
-                name = "Rapa_Live vs. Rapa_Dead"
+# def get_comparisionname_from_group(groupname):
+#     name =""
+#     match groupname:
+#             case "Rapa_Live_Rapa_Dead":
+#                 name = "Rapa_Live vs. Rapa_Dead"
+#             case "PBS_Live_PBS_Dead":
+#                 name = "PBS_Live vs. PBS_Dead"
+#             case "Rapa_Dead_PBS_Dead":
+#                 name = "Rapa_Dead vs. PBS_Dead"
+#             case "Rapa_Live_PBS_Live":
+#                 name = "Rapa_Live vs. PBS_Live"
+#             case "Live_Dead":
+#                 name = "Live vs. Dead"
+#             case "PBS":
+#                 name = "PBS_Live vs. PBS_Dead"
+#             case "Rap":
+#                 name = "Rapa_Live vs. Rapa_Dead"
     
-    return name
+#     return name
 
 
 def get_fisher_test_sig_peptide(expPath,expType,protien_isotype,stMethod):
@@ -790,24 +794,24 @@ def get_labels_forcategorical(df,col_name):
 
     return d
 
-def get_df_based_on_groups(df,group,col_name):
+# def get_df_based_on_groups(df,group,col_name):
     
-    data = df.copy()
-    match group:
-        case "Rapa_Live_Rapa_Dead":
-            data = data[(data[col_name]=="Rapa_Dead") | (data[col_name]=="Rapa_Live")]
-        case "PBS_Live_PBS_Dead":
-            data = data[(data[col_name]=="PBS_Dead") | (data[col_name]=="PBS_Live")]
-        case "Rapa_Dead_PBS_Dead":
-            data = data[(df[col_name]=="Rapa_Dead")| (data[col_name]=="PBS_Dead")]
-        case "Rapa_Live_PBS_Live":
-            data = data[(df[col_name]=="Rapa_Live") | (data[col_name]=="PBS_Live")]
-        case "Rap":
-            data = data[(df[col_name]=="RAP") | (data[col_name]=="RAP")]
-        case "PBS":
-            data = data[(df[col_name]=="PBS") | (data[col_name]=="PBS")]
+#     data = df.copy()
+#     match group:
+#         case "Rapa_Live_Rapa_Dead":
+#             data = data[(data[col_name]=="Rapa_Dead") | (data[col_name]=="Rapa_Live")]
+#         case "PBS_Live_PBS_Dead":
+#             data = data[(data[col_name]=="PBS_Dead") | (data[col_name]=="PBS_Live")]
+#         case "Rapa_Dead_PBS_Dead":
+#             data = data[(df[col_name]=="Rapa_Dead")| (data[col_name]=="PBS_Dead")]
+#         case "Rapa_Live_PBS_Live":
+#             data = data[(df[col_name]=="Rapa_Live") | (data[col_name]=="PBS_Live")]
+#         case "Rap":
+#             data = data[(df[col_name]=="RAP") | (data[col_name]=="RAP")]
+#         case "PBS":
+#             data = data[(df[col_name]=="PBS") | (data[col_name]=="PBS")]
     
-    return data
+#     return data
 
     
 

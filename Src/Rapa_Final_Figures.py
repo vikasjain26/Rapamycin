@@ -92,7 +92,11 @@ def auc_bar_plot(df,ycol,fig_size = (8, 6), color_pallette = None, plot_save_pat
         plt.savefig(plot_save_path, dpi=300)
     plt.close("all")
 
-
+labels = {
+     "HA_NA_IgG": "HA+NA (IgG)",
+     "HA_NA_IgM": "HA+NA (IgM)",
+     "HA_NA_IgG_IgM": "HA+NA (IgG+IgM)"
+}
 def Roc_Auc_plot(df,fig_size = (8,6),xlabel="",ylabel="",xylabel_fontsize=22,
                  title = "",title_fonsize = 20, title_font = "bold",
                  plot_save_path = None):
@@ -101,9 +105,11 @@ def Roc_Auc_plot(df,fig_size = (8,6),xlabel="",ylabel="",xylabel_fontsize=22,
     for index in df.index:
         x = np.fromstring(df.loc[index]['FPR'][1:-1], dtype=float, sep=' ')
         y = np.fromstring( df.loc[index]['TPR'][1:-1], dtype=float, sep=' ')
-        plt.plot(x,y, label="{}, AUC={:.3f}".format(index, df.loc[index]['Auc']))
+        label = labels.get(index, index)
+        auc = df.loc[index]['Auc']
+        plt.plot(x,y, label=f"{label}, AUC = {auc:.3f}",lw=2)
     plt.plot([0, 1], [0, 1], linestyle='--',color="orange")
-    plt.xticks(np.arange(0.0,1,0.1),fontsize = 15)
+    plt.xticks(np.arange(0.0,1,0.1),fontsize = 15,weight="bold")
     plt.yticks(np.arange(0.0, 1.1, step=0.1),fontsize = 15,weight="bold")
     plt.xlabel(xlabel,fontdict={"size":xylabel_fontsize})
     plt.ylabel(ylabel,fontdict={"size":xylabel_fontsize})
@@ -117,13 +123,12 @@ def Roc_Auc_plot(df,fig_size = (8,6),xlabel="",ylabel="",xylabel_fontsize=22,
     plt.close("all")
 
 
-
 def get_data(filename,file_path,pro_iso,index=None):
      dir = os.path.join(file_path,pro_iso)
      df = readInputFiles(dir,filename,index)
      return df
 #results_df = rt.readInputFiles(os.path.join(output_path,"HA_NA_IgG_IgM"),"RoC_AUC_for_different_features_by_importanc.xlsx",0)
-results_df = rt.readInputFiles(output_path,"RoC_AUC_protiens_summaryforall.xlsx",0)
+results_df = rt.readInputFiles(output_path,"RoC_AUC_protiens_iso.xlsx",0)
 def plot_summary_stats_auc():
 
     auc_bar_plot(results_df, ycol = "Auc",plot_save_path= os.path.join(output_path,"Final Figures","Bar plot ROC AUC summary 1.jpg"), xtick_rotation = 45
